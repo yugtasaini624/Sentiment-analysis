@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sentiment Analysis</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="wrapper">
+    <h1 class="heading">Sentiment Analysis</h1>
+    <p class="subheading">
+      An AI-powered system that detects whether a sentence is <span class="happy">happy</span>, <span class="sad">sad</span>, <span class="aggressive">aggressive</span> or <span class="neutral">neutral</span>.
+    </p>
+
+    <div class="container">
+      <textarea id="sentence" placeholder="Type your sentence here..."></textarea>
+      <button id="analyze">Analyze Sentiment</button>
+    </div>
+
+    <div class="result-box" id="result">
+      <p>Result will appear here...</p>
+    </div>
+  </div>
+  
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+</html>
