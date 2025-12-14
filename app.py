@@ -1,13 +1,15 @@
 from flask import Flask, render_template, request, jsonify
 from transformers import pipeline
+import os
 
 app = Flask(__name__)
 
+# Load Hugging Face model
 try:
     nlp = pipeline(
         "text-classification",
-        model="j-hartmann/emotion-english-distilroberta-base",  # emotion model
-        return_all_scores=True 
+        model="j-hartmann/emotion-english-distilroberta-base",
+        return_all_scores=True
     )
     MODEL_MODE = "emotion"
     print("Loaded emotion model.")
@@ -16,7 +18,7 @@ except Exception as e:
     nlp = pipeline("sentiment-analysis")
     MODEL_MODE = "sentiment"
 
-# Map emotion labels 
+# Map emotion labels
 def map_emotion_to_custom(label: str, score: float, threshold=0.50):
     label = label.lower()
     if score < threshold:
@@ -27,10 +29,9 @@ def map_emotion_to_custom(label: str, score: float, threshold=0.50):
         return "Sad 😢"
     if label in ("anger", "angry"):
         return "Aggressive 😡"
-    # everything else -> neutral
     return "Neutral 😐"
 
-# Map POSITIVE/NEGATIVE (fallback) 
+# Map sentiment labels
 def map_sentiment_to_custom(label: str, score: float, threshold=0.85):
     if label.upper() == "POSITIVE":
         return "Happy 😄" if score >= threshold else "Neutral 😐"
@@ -50,21 +51,22 @@ def analyze():
 
     if not sentence:
         return jsonify({"error": "Please enter a sentence."})
+
     try:
         if MODEL_MODE == "emotion":
-            all_scores = nlp(sentence)[0] 
+            all_scores = nlp(sentence)[0]
             best = max(all_scores, key=lambda x: x["score"])
             raw_label = best["label"]
             score = float(best["score"])
-            custom_label = map_emotion_to_custom(raw_label, score, threshold=0.50)
- 
+            custom_label = map_emotion_to_custom(raw_label, score)
+
             topk = sorted(all_scores, key=lambda x: x["score"], reverse=True)[:3]
             detail = [{"label": x["label"], "score": round(x["score"], 4)} for x in topk]
-        else: 
+        else:
             res = nlp(sentence)[0]
             raw_label = res["label"]
             score = float(res["score"])
-            custom_label = map_sentiment_to_custom(raw_label, score, threshold=0.85)
+            custom_label = map_sentiment_to_custom(raw_label, score)
             detail = [{"label": raw_label, "score": round(score, 4)}]
 
         return jsonify({
@@ -77,5 +79,6 @@ def analyze():
         print("Error during analysis:", e)
         return jsonify({"error": "Analysis failed. Try again."}), 500
 
+# Render-ready host & port
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(host="0.0.0.0", port=10000)
